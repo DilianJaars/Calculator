@@ -28,11 +28,13 @@ button{background:#2dff8a;color:#03140b;font-weight:bold;box-shadow:none}
 #note{color:#ff4d5e;margin-bottom:0}
 .bad{animation:shake .4s;border-color:#ff4d5e}
 @keyframes shake{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+#replay{position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:4px 12px;font:12px system-ui,sans-serif;color:#ffd3e4;background:#1a0b12cc;border:1px solid #ff5c9688;border-radius:20px;cursor:pointer}
 </style>
 </head>
 <body>
 <canvas width="1080" height="1920"></canvas>
 <p id="note" style="grid-area:1/1"></p>
+<button id="replay" hidden>&#8635; Replay</button>
 <script>
 const g=document.querySelector('canvas').getContext('2d');
 const art=document.createElement('canvas');art.width=1080;art.height=1920;
@@ -118,13 +120,16 @@ function frame(t){
 // every flower gets its own turn and speed, shuffled on each visit
 const turns=F.map((_,i)=>i*1.4).sort(()=>Math.random()-.5);
 F.forEach((f,i)=>{f[4]=turns[i]+Math.random()*.5;f[6]=.7+Math.random()*.8;});
-const KEY='ny2027-staggered';
+const KEY='ny2027-replay';
 let used=false;try{used=!!localStorage.getItem(KEY)}catch(e){}
 if(used){document.getElementById('note').textContent='This has already been opened.';}
 else{
   try{localStorage.setItem(KEY,'1')}catch(e){}
-  const start=performance.now();
+  let start=performance.now();
   (function loop(now){frame(Math.max(0,(now-start)/1000));requestAnimationFrame(loop)})(start);
+  const replay=document.getElementById('replay');
+  replay.hidden=false;
+  replay.onclick=()=>{start=performance.now();};
 }
 </script>
 </body>
