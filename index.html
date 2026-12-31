@@ -28,7 +28,7 @@ button{background:#2dff8a;color:#03140b;font-weight:bold;box-shadow:none}
 #note{color:#ffd3e4;margin-bottom:0}
 .bad{animation:shake .4s;border-color:#ff4d5e}
 @keyframes shake{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
-#replay{width:auto;margin:0;white-space:nowrap;box-shadow:none;z-index:1;position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:4px 12px;font:12px system-ui,sans-serif;color:#ffd3e4;background:none;border:0;border-radius:20px;cursor:pointer}
+#replay{width:auto;margin:0;white-space:nowrap;box-shadow:none;z-index:1;position:fixed;bottom:max(10px,env(safe-area-inset-bottom));right:10px;padding:4px 12px;font:12px system-ui,sans-serif;color:#ffd3e4;background:none;border:0;border-radius:20px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -48,7 +48,7 @@ const rgb=(c,l)=>`rgb(${c.map(v=>Math.min(255,v*l)|0)})`;
 
 // tip x, tip y, bend, colour, start time, size
 const PINK=[255,92,150],WHITE=[242,232,246],GREEN=[70,190,80];
-const F=[[930,1150,60,PINK,.3,1.1],[275,400,-90,WHITE,.9,1],[815,340,90,PINK,.6,1.05],
+const F=[[540,230,0,PINK,.3,1.1],[275,400,-90,WHITE,.9,1],[815,340,90,PINK,.6,1.05],
          [170,700,-150,PINK,1.5,.85],[905,660,140,WHITE,1.8,.9],[405,640,-30,PINK,1.2,.95],
          [700,810,50,WHITE,2.2,.85]];
 
@@ -125,14 +125,14 @@ let used=false;try{used=!!localStorage.getItem(KEY)}catch(e){}
 const replay=document.getElementById('replay'),note=document.getElementById('note');
 let start=0,running=false;
 function play(){
-  note.hidden=true;replay.style.top=replay.style.bottom='';replay.hidden=false;
+  note.hidden=true;replay.style.cssText='';replay.hidden=false;
   start=performance.now();
   if(running)return;
   running=true;
   (function loop(now){frame(Math.max(0,(now-start)/1000));requestAnimationFrame(loop)})(start);
 }
 replay.onclick=play;
-if(used){note.textContent='This has already been opened.';replay.style.top='calc(50% + 24px)';replay.style.bottom='auto';replay.hidden=false;}
+if(used){note.textContent='This has already been opened.';replay.style.cssText='top:calc(50% + 24px);bottom:auto;right:auto;left:50%;transform:translateX(-50%)';replay.hidden=false;}
 else{
   try{localStorage.setItem(KEY,'1')}catch(e){}
   play();
