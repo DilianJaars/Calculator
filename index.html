@@ -93,14 +93,14 @@ function head(x,y,col,o,s){
 function scene(t){
   cells=new Map();
   F.forEach((f,i)=>{
-    const grow=ease((t-f[4])/3);if(!grow)return;
+    const grow=ease((t-f[4])/(3*f[6]));if(!grow)return;
     let prev=stem(f,t,0);
     for(let k=.004;k<=grow;k+=.004){
       const p=stem(f,t,k),ch=slope(p[0]-prev[0],p[1]-prev[1]);
       put(p[0]-4,p[1],ch,rgb(GREEN,.6+.4*k));put(p[0]+4,p[1],ch,rgb(GREEN,.45+.3*k));
       prev=p;
     }
-    head(prev[0],prev[1]+8,f[3],ease((t-f[4]-2.2)/3),f[5]*1.15*(.3+.7*grow));
+    head(prev[0],prev[1]+8,f[3],ease((t-f[4]-2.2*f[6])/(2.5*f[6])),f[5]*1.15*(.3+.7*grow));
   });
   [[-330,-470,0],[340,-430,.3],[-170,-640,.6],[190,-590,.9]].forEach(([dx,dy,s])=>
     leaf(540+dx*.05,1925,dx,dy*1.45,ease((t-s)/3.5)));
@@ -115,7 +115,10 @@ function frame(t){
   g.filter='blur(14px)';g.drawImage(art,0,0);
   g.filter='none';g.drawImage(art,0,0);
 }
-const KEY='ny2027-flowers-only';
+// every flower gets its own turn and speed, shuffled on each visit
+const turns=F.map((_,i)=>i*1.4).sort(()=>Math.random()-.5);
+F.forEach((f,i)=>{f[4]=turns[i]+Math.random()*.5;f[6]=.7+Math.random()*.8;});
+const KEY='ny2027-staggered';
 let used=false;try{used=!!localStorage.getItem(KEY)}catch(e){}
 if(used){document.getElementById('note').textContent='This has already been opened.';}
 else{
