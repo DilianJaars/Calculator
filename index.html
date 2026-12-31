@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>For you</title>
 <style>
-body{margin:0;background:#050103;height:100dvh;display:grid;place-items:center;overflow:hidden;font:16px system-ui,sans-serif;color:#ffd3e4}
+body{touch-action:none;user-select:none;-webkit-user-select:none;margin:0;background:#050103;height:100dvh;display:grid;place-items:center;overflow:hidden;font:16px system-ui,sans-serif;color:#ffd3e4}
 canvas{width:min(100vw,56.25dvh);grid-area:1/1}
 form{grid-area:1/1;width:min(280px,80vw);text-align:center;z-index:1}
 h1{font:400 28px Georgia,serif}
@@ -55,17 +55,34 @@ const F=[[540,230,0,PINK,.3,1.1],[275,400,-90,WHITE,.9,1],[815,340,90,PINK,.6,1.
 // gentle breeze with a slow swell, in canvas pixels
 const wind=(t,p)=>Math.sin(t*1.5+p*.004)*(14+6*Math.sin(t*.45));
 
+// finger swipes push the plants; a soft spring brings them back
+let gx=0,gy=0,vx=0,vy=0,last=null;
+const limit=v=>Math.max(-300,Math.min(300,v));
+addEventListener('pointerdown',e=>last=[e.clientX,e.clientY]);
+addEventListener('pointerup',()=>last=null);
+addEventListener('pointercancel',()=>last=null);
+addEventListener('pointermove',e=>{
+  if(!last)return;
+  const z=1080/document.querySelector('canvas').clientWidth;
+  vx+=(e.clientX-last[0])*z*.18;vy+=(e.clientY-last[1])*z*.13;
+  last=[e.clientX,e.clientY];
+});
+function spring(){
+  vx=(vx-gx*.02)*.92;vy=(vy-gy*.02)*.92;
+  gx=limit(gx+vx);gy=limit(gy+vy);
+}
+
 function stem(f,t,k){
   const [tx,y0,bend]=f,ty=y0*1.4+40,bx=540+(tx-540)*.04,by=1930;
   const cx=bx+(tx-bx)*.15-bend*.3,cy=(by+ty)/2;
   const u=1-k,sw=wind(t,tx)*k*k;
-  return [u*u*bx+2*u*k*cx+k*k*tx+sw,u*u*by+2*u*k*cy+k*k*ty];
+  return [u*u*bx+2*u*k*cx+k*k*tx+sw+gx*k*k,u*u*by+2*u*k*cy+k*k*ty+gy*k*k];
 }
 const slope=(dx,dy)=>Math.abs(dx)<Math.abs(dy)*.25?'|':dx*dy<0?'/':'\\';
 
 function leaf(x0,y0,dx,dy,grow,t){
   for(let k=0;k<grow;k+=.008){
-    const x=x0+dx*k*k+wind(t,x0+dx)*.7*k*k,y=y0+dy*k,w=38*Math.sin(Math.PI*k);
+    const x=x0+dx*k*k+(wind(t,x0+dx)+gx)*.7*k*k,y=y0+dy*k+gy*.5*k*k,w=38*Math.sin(Math.PI*k);
     for(let o=-w;o<=w;o+=CW){
       const mid=Math.abs(o)<CW/2;
       put(x+o,y,mid?slope(2*dx*k,dy):':=+x%'[Math.abs(x+o|0)%5],rgb(GREEN,mid?1.1:.35+.35*(1-(o+w)/(2*w+1))));
@@ -115,7 +132,7 @@ function scene(t){
 }
 
 function frame(t){
-  scene(t);
+  spring();scene(t);
   g.clearRect(0,0,1080,1920);
   g.filter='blur(14px)';g.drawImage(art,0,0);
   g.filter='none';g.drawImage(art,0,0);
