@@ -55,34 +55,49 @@ const F=[[540,230,0,PINK,.3,1.1],[275,400,-90,WHITE,.9,1],[815,340,90,PINK,.6,1.
 // gentle breeze with a slow swell, in canvas pixels
 const wind=(t,p)=>Math.sin(t*1.5+p*.004)*(14+6*Math.sin(t*.45));
 
-// finger swipes push the plants; a soft spring brings them back
-let gx=0,gy=0,vx=0,vy=0,last=null;
-const limit=v=>Math.max(-300,Math.min(300,v));
+// Wind: gusts roll across from the left, and every plant has its own weight and spring
+const BODIES=[];
+function body(x,y){const b={px:x,py:y,x:0,y:0,vx:0,vy:0,k:14+Math.random()*12,d:1.4+Math.random(),p:Math.random()*6.28};BODIES.push(b);return b;}
+function breeze(t,b){
+  const s=t-b.px/600; // the gust reaches the right side later
+  const gust=Math.max(0,Math.sin(s*.7)+Math.sin(s*.29+2)*.7-.3);
+  return 7+gust*34+Math.sin(s*2.3)*5+Math.sin(t*7+b.p)*gust*7; // drift, gust, flutter
+}
+let last=null,then=0;
 addEventListener('pointerdown',e=>last=[e.clientX,e.clientY]);
 addEventListener('pointerup',()=>last=null);
 addEventListener('pointercancel',()=>last=null);
 addEventListener('pointermove',e=>{
   if(!last)return;
-  const z=1080/document.querySelector('canvas').clientWidth;
-  vx+=(e.clientX-last[0])*z*.18;vy+=(e.clientY-last[1])*z*.13;
+  const r=document.querySelector('canvas').getBoundingClientRect(),z=1080/r.width;
+  const X=(e.clientX-r.left)*z,Y=(e.clientY-r.top)*z,dx=(e.clientX-last[0])*z,dy=(e.clientY-last[1])*z;
+  for(const b of BODIES){ // plants near the finger feel it most
+    const near=.15+.85*Math.exp(-((X-b.px)**2+(Y-b.py)**2)/(2*330**2));
+    b.vx+=dx*near*2.2;b.vy+=dy*near*1.2;
+  }
   last=[e.clientX,e.clientY];
 });
 function spring(){
-  vx=(vx-gx*.02)*.92;vy=(vy-gy*.02)*.92;
-  gx=limit(gx+vx);gy=limit(gy+vy);
+  const now=performance.now(),dt=Math.min(.033,(now-then)/1000);then=now;
+  for(const b of BODIES){
+    b.vx+=((breeze(now/1000,b)-b.x)*b.k-b.vx*b.d)*dt;
+    b.vy+=(-b.y*b.k-b.vy*b.d)*dt;
+    b.x=Math.max(-260,Math.min(260,b.x+b.vx*dt));
+    b.y=Math.max(-160,Math.min(160,b.y+b.vy*dt));
+  }
 }
 
 function stem(f,t,k){
   const [tx,y0,bend]=f,ty=y0*1.4+40,bx=540+(tx-540)*.04,by=1930;
   const cx=bx+(tx-bx)*.15-bend*.3,cy=(by+ty)/2;
-  const u=1-k,sw=wind(t,tx)*k*k;
-  return [u*u*bx+2*u*k*cx+k*k*tx+sw+gx*k*k,u*u*by+2*u*k*cy+k*k*ty+gy*k*k];
+  const u=1-k,b=f.body||(f.body=body(tx,ty)),bend2=k*k;
+  return [u*u*bx+2*u*k*cx+k*k*tx+b.x*bend2,u*u*by+2*u*k*cy+k*k*ty+(b.y+b.x*b.x/900)*bend2];
 }
 const slope=(dx,dy)=>Math.abs(dx)<Math.abs(dy)*.25?'|':dx*dy<0?'/':'\\';
 
-function leaf(x0,y0,dx,dy,grow,t){
+function leaf(x0,y0,dx,dy,grow,b){
   for(let k=0;k<grow;k+=.008){
-    const x=x0+dx*k*k+(wind(t,x0+dx)+gx)*.7*k*k,y=y0+dy*k+gy*.5*k*k,w=38*Math.sin(Math.PI*k);
+    const x=x0+dx*k*k+b.x*.7*k*k,y=y0+dy*k+(b.y*.5+b.x*b.x/1500)*k*k,w=38*Math.sin(Math.PI*k);
     for(let o=-w;o<=w;o+=CW){
       const mid=Math.abs(o)<CW/2;
       put(x+o,y,mid?slope(2*dx*k,dy):':=+x%'[Math.abs(x+o|0)%5],rgb(GREEN,mid?1.1:.35+.35*(1-(o+w)/(2*w+1))));
@@ -112,6 +127,7 @@ function head(x,y,col,o,s){
   petal(x,y+6,w*(.95-.2*sp),h*.86,0,col,1.1);
 }
 
+const LEAVES=[];
 function scene(t){
   cells=new Map();
   F.forEach((f,i)=>{
@@ -124,8 +140,8 @@ function scene(t){
     }
     head(prev[0],prev[1]+8,f[3],ease((t-f[4]-2.2*f[6])/(2.5*f[6])),f[5]*1.15*(.3+.7*grow));
   });
-  [[-330,-470,0],[340,-430,.3],[-170,-640,.6],[190,-590,.9]].forEach(([dx,dy,s])=>
-    leaf(540+dx*.05,1925,dx,dy*1.45,ease((t-s)/3.5),t));
+  [[-330,-470,0],[340,-430,.3],[-170,-640,.6],[190,-590,.9]].forEach(([dx,dy,s],i)=>
+    leaf(540+dx*.05,1925,dx,dy*1.45,ease((t-s)/3.5),LEAVES[i]||(LEAVES[i]=body(540+dx,1925+dy*1.45))));
   a.clearRect(0,0,1080,1920);
   a.font='bold 12px monospace';a.textBaseline='top';
   for(const [key,[ch,col]] of cells){a.fillStyle=col;a.fillText(ch,key%1000*CW,(key/1000|0)*CH);}
