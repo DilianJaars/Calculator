@@ -32,18 +32,9 @@ button{background:#2dff8a;color:#03140b;font-weight:bold;box-shadow:none}
 </head>
 <body>
 <canvas width="1080" height="1920"></canvas>
-<canvas id="sea" width="90" height="160"></canvas>
-<form id="lock">
-<canvas id="lk" width="16" height="16" aria-hidden="true"></canvas>
-<h1>SECURITY CHECK</h1>
-<small>Restricted area. Enter passcode.</small>
-<input id="pw" type="password" inputmode="numeric" autocomplete="off" aria-label="Password">
-<button>VERIFY</button>
-<p id="note" aria-live="polite"></p>
-</form>
+<p id="note" style="grid-area:1/1"></p>
 <script>
-const lock=document.getElementById('lock'),pw=document.getElementById('pw'),note=document.getElementById('note');
-const g=document.querySelector('canvas:not(#sea)').getContext('2d');
+const g=document.querySelector('canvas').getContext('2d');
 const art=document.createElement('canvas');art.width=1080;art.height=1920;
 const a=art.getContext('2d');
 const CW=8,CH=11,DUR=9;
@@ -124,42 +115,14 @@ function frame(t){
   g.filter='blur(14px)';g.drawImage(art,0,0);
   g.filter='none';g.drawImage(art,0,0);
 }
-const sea=document.getElementById('sea'),w=sea.getContext('2d'),k=document.getElementById('lk')?.getContext('2d');
-let open=0;
-function guard(t){
-  if(lock.hidden){sea.hidden=true;return;}
-  w.fillStyle='#020805';w.fillRect(0,0,90,160);
-  w.fillStyle='#0d3b24';
-  for(let x=0;x<90;x+=10)w.fillRect(x,0,1,160);
-  for(let y=(t/120|0)%10;y<160;y+=10)w.fillRect(0,y,90,1);
-  for(let i=0;i<60;i++){const y=(t/1000*(10+i%7*5)+i*53)%180;w.fillStyle=i%9?'#1b7a47':'#6dffb0';w.fillRect(i*37%90,y|0,1,2+i%3);}
-  const scan=(t/18)%190-15;
-  for(let i=0;i<12;i++){w.fillStyle=`rgba(45,255,138,${i/30})`;w.fillRect(0,scan+i|0,90,1);}
-  if(k){ // pixel padlock
-    const c=open?'#2dff8a':Math.sin(t/300)>0?'#ff4d5e':'#c93444';
-    k.clearRect(0,0,16,16);k.fillStyle='#cfe8da';
-    k.fillRect(4,2,2,6);k.fillRect(5,1,6,2);k.fillRect(10,2,2,open?3:6);
-    k.fillStyle=c;k.fillRect(2,7,12,9);
-    k.fillStyle='#04110c';k.fillRect(7,9,2,2);k.fillRect(7,11,2,3);
-  }
-  requestAnimationFrame(guard);
-}
-requestAnimationFrame(guard);
-const KEY='ny2027-security';
+const KEY='ny2027-flowers-only';
 let used=false;try{used=!!localStorage.getItem(KEY)}catch(e){}
-if(used){lock.innerHTML='<p>This has already been opened.</p>';}
-lock.addEventListener('submit',e=>{
-  e.preventDefault();
-  if(used)return;
-  if(pw.value!=='1234'){note.textContent='ACCESS DENIED';pw.value='';lock.classList.remove('bad');void lock.offsetWidth;lock.classList.add('bad');return;}
+if(used){document.getElementById('note').textContent='This has already been opened.';}
+else{
   try{localStorage.setItem(KEY,'1')}catch(e){}
-  pw.blur();used=true;open=1;note.style.color='#2dff8a';note.textContent='ACCESS GRANTED';
-  setTimeout(()=>{
-    lock.hidden=true;
-    const start=performance.now();
-    (function loop(now){frame(Math.max(0,(now-start)/1000));requestAnimationFrame(loop)})(start);
-  },1400);
-});
+  const start=performance.now();
+  (function loop(now){frame(Math.max(0,(now-start)/1000));requestAnimationFrame(loop)})(start);
+}
 </script>
 </body>
 </html>
